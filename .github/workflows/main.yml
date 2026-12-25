@@ -20,7 +20,9 @@ jobs:
         run: |
           unzip -o noor_android_project.zip -d work
           cd work/noor_android
-          gradle assembleDebug --no-daemon
+          echo "android.useAndroidX=true" > gradle.properties
+          echo "android.enableJetifier=true" >> gradle.properties
+          gradle assembleDebug --no-daemon --stacktrace
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
