@@ -1,28 +1,68 @@
-name: Build Noor Al-Islam v3
+name: Build Noor Al-Islam APK & Web
+
 on:
-  workflow_dispatch:
   push:
     branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Unzip v5 Project
+        run: |
+          rm -rf build_src
+          mkdir -p build_src
+          unzip -o noor_al_islam_v5.zip -d build_src
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
-          distribution: 'temurin'
+          distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Unzip & Build v3 APK
-        run: |
-          unzip -o noor_al_islam_v3.zip -d work
-          cd work/noor_al_islam_v3
-          gradle assembleDebug --no-daemon --stacktrace
-      - name: Upload APK
+
+      - name: Build Debug APK
+        working-directory: build_src/noor_al_islam_v5
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Noor-Al-Islam-APK-v3
-          path: work/noor_al_islam_v3/app/build/outputs/apk/debug/app-debug.apk
+          name: Noor-Al-Islam-APK-v5
+          path: build_src/noor_al_islam_v5/app/build/outputs/apk/debug/app-debug.apk
+
+  deploy-web:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare Web Files
+        run: |
+          mkdir -p public_web
+          unzip -p noor_al_islam_v5.zip noor_al_islam_v5/app/src/main/assets/index.html > public_web/index.html
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public_web
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
